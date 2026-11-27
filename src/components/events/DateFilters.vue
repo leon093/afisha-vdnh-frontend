@@ -11,18 +11,22 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  now: {
+    type: Date,
+    default: () => new Date(),
+  },
 });
 
-const emit = defineEmits(['update', 'reset']);
+const emit = defineEmits(['update', 'reset-dates']);
 
-const quickFilters = [
-  { key: 'today', label: 'Сегодня', range: getTodayRange() },
-  { key: 'weekend', label: 'Выходные', range: getWeekendRange() },
-  { key: 'month', label: 'Ближайший месяц', range: getMonthRange() },
-];
+const quickFilters = computed(() => [
+  { key: 'today', label: 'Сегодня', range: getTodayRange(props.now) },
+  { key: 'weekend', label: 'Выходные', range: getWeekendRange(props.now) },
+  { key: 'month', label: 'Ближайший месяц', range: getMonthRange(props.now) },
+]);
 
 const activeQuick = computed(() => {
-  const active = quickFilters.find(
+  const active = quickFilters.value.find(
     (filter) => filter.range.from === props.dateFrom && filter.range.to === props.dateTo,
   );
 
@@ -47,8 +51,8 @@ function onToChange(event) {
   emit('update', { from, to });
 }
 
-function reset() {
-  emit('reset');
+function resetDates() {
+  emit('reset-dates');
 }
 </script>
 
@@ -98,9 +102,9 @@ function reset() {
       v-if="hasDates"
       type="button"
       class="focus-ring self-start rounded-full px-3 py-2 text-xs font-semibold text-vdnh-red transition hover:bg-vdnh-red-soft xl:self-auto"
-      @click="reset"
+      @click="resetDates"
     >
-      Сбросить фильтры
+      Сбросить даты
     </button>
   </div>
 </template>

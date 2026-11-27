@@ -10,10 +10,18 @@ import EventsPagination from '@/components/events/EventsPagination.vue';
 import { useEvents } from '@/composables/useEvents';
 import { useCategories } from '@/composables/useCategories';
 import { useEventFilters } from '@/composables/useEventFilters';
+import { useNow } from '@/composables/useNow';
 import { formatTodayLong, pluralize } from '@/utils/date';
 
+const PER_PAGE = 12;
+
 const { events, meta, loading, error, load } = useEvents();
-const { categories, loading: categoriesLoading, load: loadCategories } = useCategories();
+const {
+  categories,
+  loading: categoriesLoading,
+  error: categoriesError,
+  load: loadCategories,
+} = useCategories();
 const {
   selectedCategories,
   dateFrom,
@@ -24,8 +32,9 @@ const {
   setPage,
   reset,
 } = useEventFilters();
+const now = useNow();
 
-const todayLabel = formatTodayLong();
+const todayLabel = computed(() => formatTodayLong(now.value));
 const total = computed(() => meta.value?.total ?? 0);
 const lastPage = computed(() => meta.value?.last_page ?? 1);
 const eventsLabel = computed(() => pluralize(total.value, ['событие', 'события', 'событий']));
@@ -39,7 +48,7 @@ async function fetchEventsPage() {
     dateFrom: dateFrom.value,
     dateTo: dateTo.value,
     page: page.value,
-    perPage: 12,
+    perPage: PER_PAGE,
   });
 
   if (meta.value && meta.value.last_page > 0 && page.value > meta.value.last_page) {
@@ -60,6 +69,11 @@ function handleCategoriesChange(nextCategories) {
 
 function handleDateUpdate({ from, to }) {
   setDateRange(from, to);
+  scrollToEvents();
+}
+
+function handleDateReset() {
+  setDateRange('', '');
   scrollToEvents();
 }
 
@@ -92,6 +106,20 @@ onMounted(loadCategories);
 
   <section class="container-page relative z-10 -mt-10 pb-16 sm:-mt-12">
     <div class="rounded-3xl border border-vdnh-border/80 bg-white p-5 shadow-xl shadow-vdnh-ink/5 sm:p-6">
+      <div
+        v-if="categoriesError"
+        class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-vdnh-red-soft px-4 py-3 text-sm text-vdnh-ink"
+      >
+        <span>Не удалось загрузить категории.</span>
+        <button
+          type="button"
+          class="focus-ring rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-vdnh-red"
+          @click="loadCategories"
+        >
+          Повторить
+        </button>
+      </div>
+
       <CategoryTabs
         :categories="categories"
         :selected="selectedCategories"
@@ -102,12 +130,13 @@ onMounted(loadCategories);
       <DateFilters
         :date-from="dateFrom"
         :date-to="dateTo"
+        :now="now"
         @update="handleDateUpdate"
-        @reset="handleReset"
+        @reset-dates="handleDateReset"
       />
     </div>
 
-    <div id="events" class="scroll-mt-28 pt-10">
+    <div id="events" class="scroll-mt-28 pt-10" :aria-busy="loading">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p class="text-xs font-bold uppercase tracking-[0.18em] text-vdnh-red">Подборка</p>

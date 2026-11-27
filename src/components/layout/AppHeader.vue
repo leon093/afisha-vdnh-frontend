@@ -1,9 +1,22 @@
 <script setup>
-import { onUnmounted, ref, watch } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
 const route = useRoute();
 const menuOpen = ref(false);
+const desktopMedia = window.matchMedia('(min-width: 1024px)');
+
+function closeOnDesktop(event) {
+  if (event.matches) {
+    menuOpen.value = false;
+  }
+}
+
+function closeOnEscape(event) {
+  if (event.key === 'Escape') {
+    menuOpen.value = false;
+  }
+}
 
 const navigation = [
   { label: 'Афиша', to: { name: 'events' }, internal: true },
@@ -35,7 +48,14 @@ watch(menuOpen, (isOpen) => {
   document.body.style.overflow = isOpen ? 'hidden' : '';
 });
 
+onMounted(() => {
+  desktopMedia.addEventListener('change', closeOnDesktop);
+  document.addEventListener('keydown', closeOnEscape);
+});
+
 onUnmounted(() => {
+  desktopMedia.removeEventListener('change', closeOnDesktop);
+  document.removeEventListener('keydown', closeOnEscape);
   document.body.style.overflow = '';
 });
 </script>
@@ -100,7 +120,7 @@ onUnmounted(() => {
           class="focus-ring grid h-11 w-11 place-items-center rounded-xl border border-vdnh-border bg-white text-vdnh-ink transition hover:border-vdnh-red hover:text-vdnh-red lg:hidden"
           :aria-expanded="menuOpen"
           aria-controls="mobile-menu"
-          aria-label="Открыть меню"
+          :aria-label="menuOpen ? 'Закрыть меню' : 'Открыть меню'"
           @click="menuOpen = !menuOpen"
         >
           <svg v-if="!menuOpen" class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">

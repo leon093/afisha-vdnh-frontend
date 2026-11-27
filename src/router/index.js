@@ -31,6 +31,11 @@ const router = createRouter({
       return { el: to.hash, behavior: 'smooth' };
     }
 
+    // Filters and pagination on the same screen manage scrolling themselves.
+    if (to.name === from.name && to.name === 'events') {
+      return false;
+    }
+
     return { top: 0 };
   },
 });

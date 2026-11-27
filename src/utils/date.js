@@ -1,17 +1,29 @@
+const TIME_ZONE = 'Europe/Moscow';
+
 const dayMonthFormatter = new Intl.DateTimeFormat('ru-RU', {
+  timeZone: TIME_ZONE,
   day: 'numeric',
   month: 'long',
 });
 
 const dayMonthYearFormatter = new Intl.DateTimeFormat('ru-RU', {
+  timeZone: TIME_ZONE,
   day: 'numeric',
   month: 'long',
   year: 'numeric',
 });
 
 const timeFormatter = new Intl.DateTimeFormat('ru-RU', {
+  timeZone: TIME_ZONE,
   hour: '2-digit',
   minute: '2-digit',
+});
+
+const partsFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
 });
 
 const numberFormatter = new Intl.NumberFormat('ru-RU');
@@ -25,18 +37,48 @@ function parseDate(value) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+function toDateParts(value = new Date()) {
+  const parts = partsFormatter.formatToParts(value).reduce((result, part) => {
+    if (part.type !== 'literal') {
+      result[part.type] = part.value;
+    }
+
+    return result;
+  }, {});
+
+  return {
+    year: Number(parts.year),
+    month: Number(parts.month),
+    day: Number(parts.day),
+  };
+}
+
+function formatDateParts({ year, month, day }) {
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function dateKey(value) {
+  return formatDateParts(toDateParts(value));
+}
+
 function isSameDay(first, second) {
-  return (
-    first.getFullYear() === second.getFullYear()
-    && first.getMonth() === second.getMonth()
-    && first.getDate() === second.getDate()
-  );
+  return dateKey(first) === dateKey(second);
 }
 
 function formatDay(date) {
-  return date.getFullYear() === new Date().getFullYear()
+  const currentYear = toDateParts(new Date()).year;
+
+  return toDateParts(date).year === currentYear
     ? dayMonthFormatter.format(date)
     : dayMonthYearFormatter.format(date);
+}
+
+function formatUtcDate(date) {
+  return formatDateParts({
+    year: date.getUTCFullYear(),
+    month: date.getUTCMonth() + 1,
+    day: date.getUTCDate(),
+  });
 }
 
 export function formatEventDate(startValue, endValue) {
@@ -76,53 +118,43 @@ export function formatEventDateTime(startValue, endValue) {
   return `${startText} — ${formatDay(end)}, ${timeFormatter.format(end)}`;
 }
 
-export function formatTodayLong() {
-  return dayMonthFormatter.format(new Date());
-}
-
-export function formatTime(value) {
-  const date = parseDate(value);
-  return date ? timeFormatter.format(date) : '';
+export function formatTodayLong(date = new Date()) {
+  return dayMonthFormatter.format(date);
 }
 
 export function toInputDate(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return dateKey(date);
 }
 
-export function getTodayRange() {
-  const today = new Date();
-  const value = toInputDate(today);
+export function getTodayRange(date = new Date()) {
+  const value = toInputDate(date);
   return { from: value, to: value };
 }
 
-export function getWeekendRange() {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+export function getWeekendRange(date = new Date()) {
+  const { year, month, day } = toDateParts(date);
+  const start = new Date(Date.UTC(year, month - 1, day));
+  const weekday = start.getUTCDay();
 
-  const day = today.getDay();
-  const start = new Date(today);
-
-  if (day === 0) {
-    start.setDate(today.getDate() - 1);
-  } else if (day !== 6) {
-    start.setDate(today.getDate() + (6 - day));
+  if (weekday === 0) {
+    start.setUTCDate(start.getUTCDate() - 1);
+  } else if (weekday !== 6) {
+    start.setUTCDate(start.getUTCDate() + (6 - weekday));
   }
 
   const end = new Date(start);
-  end.setDate(start.getDate() + 1);
+  end.setUTCDate(start.getUTCDate() + 1);
 
-  return { from: toInputDate(start), to: toInputDate(end) };
+  return { from: formatUtcDate(start), to: formatUtcDate(end) };
 }
 
-export function getMonthRange() {
-  const today = new Date();
-  const end = new Date(today);
-  end.setDate(today.getDate() + 30);
+export function getMonthRange(date = new Date()) {
+  const { year, month, day } = toDateParts(date);
+  const start = new Date(Date.UTC(year, month - 1, day));
+  const end = new Date(start);
+  end.setUTCDate(start.getUTCDate() + 30);
 
-  return { from: toInputDate(today), to: toInputDate(end) };
+  return { from: formatUtcDate(start), to: formatUtcDate(end) };
 }
 
 export function formatPrice(price) {

@@ -36,6 +36,8 @@ const priceClass = computed(() => {
           v-if="event.image_url && !imageFailed"
           :src="event.image_url"
           :alt="event.title"
+          width="600"
+          height="400"
           class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
           loading="lazy"
           decoding="async"

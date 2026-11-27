@@ -16,6 +16,15 @@ let controller = null;
 const categories = computed(() => event.value?.categories ?? []);
 const dateLabel = computed(() => (event.value ? formatEventDateTime(event.value.starts_at, event.value.ends_at) : ''));
 const priceLabel = computed(() => (event.value ? formatPrice(event.value.price_from) : ''));
+const priceClass = computed(() => {
+  const price = event.value?.price_from;
+
+  if (price === null || price === undefined) {
+    return 'text-vdnh-muted';
+  }
+
+  return Number(price) === 0 ? 'text-emerald-600' : 'text-vdnh-red';
+});
 const isNotFound = computed(() => error.value?.status === 404);
 const categoryCountLabel = computed(() => pluralize(categories.value.length, ['категория', 'категории', 'категорий']));
 
@@ -47,7 +56,7 @@ async function loadEvent() {
 }
 
 function goBack() {
-  if (window.history.length > 1) {
+  if (window.history.state?.back) {
     router.back();
     return;
   }
@@ -119,6 +128,8 @@ onUnmounted(() => controller?.abort());
               v-if="event.image_url && !imageFailed"
               :src="event.image_url"
               :alt="event.title"
+              width="1200"
+              height="800"
               class="h-full w-full object-cover"
               @error="handleImageError"
             />
@@ -180,7 +191,7 @@ onUnmounted(() => controller?.abort());
                 </svg>
                 <div>
                   <dt class="text-xs font-semibold uppercase tracking-[0.12em] text-vdnh-muted">Билеты</dt>
-                  <dd class="mt-1 text-sm font-semibold" :class="event.price_from === 0 ? 'text-emerald-600' : 'text-vdnh-red'">
+                  <dd class="mt-1 text-sm font-semibold" :class="priceClass">
                     {{ priceLabel }}
                   </dd>
                 </div>
@@ -226,7 +237,7 @@ onUnmounted(() => controller?.abort());
           </div>
           <div>
             <dt class="text-vdnh-muted">Стоимость</dt>
-            <dd class="mt-1 font-semibold" :class="event.price_from === 0 ? 'text-emerald-600' : 'text-vdnh-red'">
+            <dd class="mt-1 font-semibold" :class="priceClass">
               {{ priceLabel }}
             </dd>
           </div>

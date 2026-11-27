@@ -22,7 +22,14 @@ npm run dev
 Откройте `http://localhost:5173`.
 
 Vite проксирует `/api` на backend `http://afisha-vdnh.local`, поэтому в dev
-CORS не мешает. API должен быть запущен в OSPanel.
+CORS не мешает. API должен быть запущен в OSPanel. Адрес backend можно
+переопределить в `.env`:
+
+```
+VITE_BACKEND_URL=http://localhost:8000
+```
+
+Даты и время событий отображаются в часовом поясе ВДНХ (`Europe/Moscow`).
 
 ## Сборка и запуск через OSPanel
 
@@ -54,7 +61,25 @@ SPA-роутинг обеспечивается `public/.htaccess` (копиру
 - Skeleton-загрузка, пустой результат, ошибка сети с повтором.
 - Адаптивная вёрстка: 1 / 2 / 3 колонки, мобильное меню и скролл категорий.
 
-## Структура
+## Docker
+
+Frontend используется в общем Docker-стеке backend-проекта
+(`C:\OSPanel\home\afisha-vdnh`): `make up` собирает Vite-статику в образ
+nginx и проксирует `/api/` на backend.
+
+Отдельная сборка образа:
+
+```bash
+docker build --build-arg VITE_API_BASE_URL=/api -t afisha-vdnh-frontend .
+```
+
+Если Docker Hub недоступен, базовые образы можно заменить через build args
+`NODE_IMAGE` и `NGINX_IMAGE`. Для внутреннего npm-registry есть build arg
+`NPM_REGISTRY` (по умолчанию `https://registry.npmjs.org/`).
+
+Для работы через Docker backend должен быть доступен как сервис `backend`
+(это настроено в `compose.yaml` backend-проекта в корне стека).
+
 
 ```
 src/
